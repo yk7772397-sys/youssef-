@@ -15,15 +15,40 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install Android export requirements
+        run: |
+          apt-get update
+          apt-get install -y openjdk-17-jdk unzip curl
+          echo "JAVA_HOME=$(dirname $(dirname $(readlink -f $(which javac))))" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.android"
+          curl -L --fail --retry 3 -o /tmp/godot-templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p /tmp/godot-templates
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          if [ -d /tmp/godot-templates/templates ]; then
+            cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          else
+            cp -a /tmp/godot-templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          fi
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
+
+      - name: Prepare Android SDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
       - name: Prepare export directory
         working-directory: FreeFireYoussefKamal
         run: mkdir -p build
+
       - name: Import project
         working-directory: FreeFireYoussefKamal
         run: godot --headless --editor --path . --quit
+
       - name: Export Android debug APK
         working-directory: FreeFireYoussefKamal
         run: godot --headless --path . --export-debug "Android" build/FreeFireYoussefKamal-debug.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
