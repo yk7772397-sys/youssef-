@@ -10,6 +10,8 @@ var round_over := false
 var safe_radius := 44.0
 var shrink_timer := 0.0
 var gems := 0
+var player_health := 100
+var bot_attack_timers: Dictionary = {}
 var hud: Label
 var status_label: Label
 var gem_label: Label
@@ -187,6 +189,16 @@ func _start_match() -> void:
         return
     match_started = true
     round_over = false
+    safe_radius = 44.0
+    shrink_timer = 0.0
+    player_health = 100
+    bot_attack_timers.clear()
+    if player and is_instance_valid(player):
+        player.queue_free()
+    for old_bot in bots:
+        if is_instance_valid(old_bot):
+            old_bot.queue_free()
+    bots.clear()
     var menu := get_node_or_null("CanvasLayer/Menu")
     if menu:
         menu.visible = false
@@ -261,12 +273,24 @@ func _physics_process(delta: float) -> void:
         toward.y = 0
         if toward.length() > 1.8:
             bot.position += toward.normalized() * delta * 1.15
+        else:
+            var attack_time: float = bot_attack_timers.get(bot.get_instance_id(), 0.0)
+            attack_time += delta
+            if attack_time >= 1.2:
+                player_health = max(0, player_health - 6)
+                attack_time = 0.0
+                status_label.text = "الخصوم يهاجمونك! ابتعد عنهم"
+            bot_attack_timers[bot.get_instance_id()] = attack_time
         if Vector2(bot.position.x, bot.position.z).length() > safe_radius:
             bot.queue_free()
     bots = bots.filter(func(b): return is_instance_valid(b))
     if Vector2(player.position.x, player.position.z).length() > safe_radius:
-        status_label.text = "أنت خارج المنطقة الآمنة!"
+        player_health = max(0, player_health - int(8.0 * delta))
+        status_label.text = "أنت خارج المنطقة الآمنة! ارجع للداخل"
     _refresh_hud()
+    if player_health <= 0:
+        _finish_match(false)
+        return
     if bots.is_empty():
         _finish_match(true)
 
@@ -292,6 +316,7 @@ func _player_attack() -> void:
 func _finish_match(won: bool) -> void:
     round_over = true
     match_started = false
+    bot_attack_timers.clear()
     mobile_controls.visible = false
     if won:
         gems += ROUND_REWARD
@@ -309,7 +334,7 @@ func _refresh_hud() -> void:
     if gem_label:
         gem_label.text = "الجواهر: %d 💎" % gems
     if hud:
-        hud.text = "اللاعبون المتبقون: %d / 50" % (bots.size() + (1 if player and is_instance_valid(player) else 0))
+        hud.text = "المتبقون: %d / 50    الصحة: %d%%" % [bots.size() + (1 if player and is_instance_valid(player) else 0), player_health]
 
 func _save_gems() -> void:
     var file := FileAccess.open("user://player_data.save", FileAccess.WRITE)
