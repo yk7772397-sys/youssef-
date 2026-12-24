@@ -148,16 +148,34 @@ func _build_mobile_controls(layer: CanvasLayer) -> Control:
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     layer.add_child(root)
     var hint := Label.new()
-    hint.text = "تحرك: WASD / الأسهم  •  إطلاق: زر إطلاق"
-    hint.position = Vector2(24, 650)
+    hint.text = "حرّك بالأزرار اليسرى • اضغط إطلاق لمهاجمة أقرب خصم"
+    hint.position = Vector2(24, 675)
+    hint.add_theme_font_size_override("font_size", 18)
     root.add_child(hint)
+    _add_move_button(root, "↑", "move_forward", Vector2(112, 500))
+    _add_move_button(root, "↓", "move_back", Vector2(112, 620))
+    _add_move_button(root, "←", "move_left", Vector2(42, 560))
+    _add_move_button(root, "→", "move_right", Vector2(182, 560))
     var fire := Button.new()
     fire.text = "إطلاق"
-    fire.position = Vector2(1080, 560)
-    fire.size = Vector2(150, 100)
+    fire.position = Vector2(1070, 555)
+    fire.size = Vector2(165, 110)
+    fire.add_theme_font_size_override("font_size", 26)
+    fire.focus_mode = Control.FOCUS_NONE
     fire.pressed.connect(_player_attack)
     root.add_child(fire)
     return root
+
+func _add_move_button(parent: Control, caption: String, action: String, pos: Vector2) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.position = pos
+    button.size = Vector2(68, 68)
+    button.add_theme_font_size_override("font_size", 30)
+    button.focus_mode = Control.FOCUS_NONE
+    button.button_down.connect(func(): Input.action_press(action))
+    button.button_up.connect(func(): Input.action_release(action))
+    parent.add_child(button)
 
 func _show_menu() -> void:
     var menu := get_node_or_null("CanvasLayer/Menu")
