@@ -1,0 +1,33 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "FreeFireYoussefKamal/**"
+      - ".github/workflows/freefire-android-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Prepare export directory
+        working-directory: FreeFireYoussefKamal
+        run: mkdir -p build
+      - name: Import project
+        working-directory: FreeFireYoussefKamal
+        run: godot --headless --editor --path . --quit
+      - name: Export Android debug APK
+        working-directory: FreeFireYoussefKamal
+        run: godot --headless --path . --export-debug "Android" build/FreeFireYoussefKamal-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeFireYoussefKamal-debug-apk
+          path: FreeFireYoussefKamal/build/FreeFireYoussefKamal-debug.apk
+          if-no-files-found: error
+          retention-days: 14
