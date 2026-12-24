@@ -10,7 +10,7 @@ var round_over := false
 var safe_radius := 44.0
 var shrink_timer := 0.0
 var gems := 0
-var player_health := 100
+var player_health := 100.0
 var bot_attack_timers: Dictionary = {}
 var hud: Label
 var status_label: Label
@@ -277,7 +277,7 @@ func _physics_process(delta: float) -> void:
             var attack_time: float = bot_attack_timers.get(bot.get_instance_id(), 0.0)
             attack_time += delta
             if attack_time >= 1.2:
-                player_health = max(0, player_health - 6)
+                player_health = max(0.0, player_health - 6.0)
                 attack_time = 0.0
                 status_label.text = "الخصوم يهاجمونك! ابتعد عنهم"
             bot_attack_timers[bot.get_instance_id()] = attack_time
@@ -285,7 +285,7 @@ func _physics_process(delta: float) -> void:
             bot.queue_free()
     bots = bots.filter(func(b): return is_instance_valid(b))
     if Vector2(player.position.x, player.position.z).length() > safe_radius:
-        player_health = max(0, player_health - int(8.0 * delta))
+        player_health = max(0.0, player_health - 8.0 * delta)
         status_label.text = "أنت خارج المنطقة الآمنة! ارجع للداخل"
     _refresh_hud()
     if player_health <= 0:
