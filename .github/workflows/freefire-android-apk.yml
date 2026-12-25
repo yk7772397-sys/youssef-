@@ -21,7 +21,7 @@ jobs:
           apt-get update
           apt-get install -y openjdk-17-jdk unzip curl
           echo "JAVA_HOME=$(dirname $(dirname $(readlink -f $(which javac))))" >> "$GITHUB_ENV"
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.android"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.android" "$HOME/.config/godot"
           curl -L --fail --retry 3 -o /tmp/godot-templates.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
           mkdir -p /tmp/godot-templates
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
@@ -32,10 +32,21 @@ jobs:
           fi
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
 
-      - name: Prepare Android SDK
+      - name: Prepare Android SDK and Godot editor settings
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          echo "Godot Android SDK: $ANDROID_HOME"
+          echo "Godot Java SDK: $JAVA_HOME"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$JAVA_HOME/bin/java"
 
       - name: Prepare export directory
         working-directory: FreeFireYoussefKamal
@@ -47,7 +58,7 @@ jobs:
 
       - name: Export Android debug APK
         working-directory: FreeFireYoussefKamal
-        run: godot --headless --path . --export-debug "Android" build/FreeFireYoussefKamal-debug.apk
+        run: godot --headless --verbose --path . --export-debug "Android" build/FreeFireYoussefKamal-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
